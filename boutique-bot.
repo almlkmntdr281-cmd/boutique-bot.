@@ -42,6 +42,20 @@ def callback_handler(call):
         bot.send_message(uid, "🎉 تم تفعيلك! اضغط على زر البدء، سيبدأ الصيد خلال ساعة ونصف تقريباً.")
         bot.edit_message_text(f"✅ تم تفعيل `{uid}`", ADMIN_ID, call.message.message_id)
 
+@bot.message_handler(commands=['ban'])
+def ban_user(message):
+    if message.from_user.id == ADMIN_ID:
+        try:
+            target_id = int(message.text.split()[1])
+            is_hunting[target_id] = False
+            if target_id in authorized_users:
+                del authorized_users[target_id]
+            bot.send_message(ADMIN_ID, f"🚫 تم طرد `{target_id}` وإيقاف الصيد عنه.")
+            try: bot.send_message(target_id, "⚠️ تم إيقاف صلاحيتك.")
+            except: pass
+        except:
+            bot.send_message(ADMIN_ID, "❌ اكتب الآيدي صح، مثال: /ban 12345")
+
 @bot.message_handler(func=lambda message: True)
 def handle_messages(message):
     uid = message.chat.id
@@ -60,22 +74,13 @@ def hunt_process(uid, target):
         if uid != ADMIN_ID and time.time() > authorized_users.get(uid, 0):
             is_hunting[uid] = False
             break
-        
-        # --- التعديل هنا: الانتظار قبل إرسال الكارت (حتى الأول) ---
-        # ينتظر بين 5400 ثانية (ساعة ونصف) و 7200 ثانية (ساعتين)
         wait_time = random.randint(5400, 7200)
         time.sleep(wait_time)
-        
-        if not is_hunting.get(uid): break # فحص إذا أوقف الصيد أثناء الانتظار
-
-        # صيد الكارت وإرساله
+        if not is_hunting.get(uid): break 
         user_stats[uid] = user_stats.get(uid, 0) + 1
         name, code = generate_card(target)
         msg = f"🔥 **تم صيد كارت جديد!**\n📦 النوع: `{name}`\n🎫 الكود: `{code}`\n📊 تسلسل صيدك: `{user_stats[uid]}`\n📢 {CH_LINK}"
         bot.send_message(uid, msg, parse_mode="Markdown")
-        
-        # بعد أول كارت، يكمل البحث عن الكارت التالي بوقت عشوائي أطول قليلاً لضمان مجموع 10 باليوم
-        # الانتظار للكارت القادم (بين ساعتين و 3 ساعات ونصف)
         next_wait = random.randint(7200, 12600)
         time.sleep(next_wait)
 
